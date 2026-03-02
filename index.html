@@ -1,0 +1,960 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+  <title>Опыт Эрстеда — демонстрация</title>
+  <style>
+    :root{
+      --bg:#f6f7fb;
+      --card:#ffffff;
+      --text:#0f172a;
+      --muted:#475569;
+      --line:#e5e7eb;
+      --accent:#2563eb;
+      --accent2:#0ea5e9;
+      --good:#16a34a;
+      --shadow: 0 10px 28px rgba(15,23,42,.10);
+      --radius:16px;
+    }
+    *{ box-sizing:border-box; }
+    html,body{ height:100%; }
+    body{
+      margin:0;
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, Arial, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+    }
+
+    .wrap{
+      max-width: 980px;
+      margin: 0 auto;
+      padding: 12px 12px 20px;
+      display: grid;
+      gap: 12px;
+    }
+
+    /* phone-first: one column */
+    .grid{
+      display:grid;
+      grid-template-columns: 1fr;
+      gap: 12px;
+    }
+    @media (min-width: 920px){
+      .grid{
+        grid-template-columns: 1.15fr 0.85fr;
+        align-items:start;
+      }
+    }
+
+    .card{
+      background: var(--card);
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      padding: 12px;
+    }
+
+    .titleRow{
+      display:flex;
+      align-items:center;
+      justify-content:space-between;
+      gap:10px;
+      margin-bottom: 10px;
+    }
+    .title{
+      font-weight: 900;
+      letter-spacing: .2px;
+      font-size: 14px;
+      line-height: 1.2;
+    }
+
+    canvas{
+      width:100%;
+      display:block;
+      border-radius: 14px;
+      border: 1px solid var(--line);
+      background: #fff;
+      touch-action: none; /* prevent scroll while touching canvas */
+    }
+
+    .readouts{
+      display:grid;
+      grid-template-columns: 1fr 1fr;
+      gap:10px;
+      margin-top: 10px;
+    }
+    .readout{
+      border:1px solid var(--line);
+      border-radius: 14px;
+      padding:10px;
+      background: #fbfdff;
+    }
+    .k{
+      color: var(--muted);
+      font-size: 12px;
+      font-weight: 800;
+      letter-spacing:.2px;
+    }
+    .v{
+      font-size: 20px;
+      font-weight: 950;
+      margin-top: 4px;
+    }
+    .small{
+      color: var(--muted);
+      font-size: 12px;
+      margin-top: 2px;
+      font-weight: 700;
+    }
+
+    .controls{
+      display:flex;
+      flex-direction:column;
+      gap: 12px;
+    }
+
+    .seg{
+      display:flex;
+      border:1px solid var(--line);
+      border-radius: 14px;
+      overflow:hidden;
+      background: #f8fafc;
+    }
+    .seg button{
+      flex:1;
+      border:none;
+      background: transparent;
+      padding: 12px 10px;
+      font-weight: 900;
+      font-size: 13px;
+      color: var(--muted);
+      cursor:pointer;
+      touch-action: manipulation;
+    }
+    .seg button.active{
+      background: rgba(37,99,235,.12);
+      color: var(--accent);
+    }
+
+    .row{
+      display:flex;
+      gap:10px;
+      flex-wrap: wrap;
+      align-items:center;
+      justify-content:space-between;
+    }
+
+    .field{
+      border:1px solid var(--line);
+      border-radius: 14px;
+      padding:10px;
+      background: #fff;
+    }
+    .field .lbl{
+      font-size: 12px;
+      font-weight: 900;
+      color: var(--muted);
+      margin-bottom: 8px;
+      letter-spacing:.2px;
+    }
+    input[type="range"]{
+      width: 100%;
+      height: 34px;
+    }
+    .valLine{
+      display:flex;
+      justify-content:space-between;
+      align-items:baseline;
+      gap:10px;
+      margin-top: 6px;
+    }
+    .valLine .val{
+      font-size: 16px;
+      font-weight: 950;
+    }
+    .valLine .unit{
+      font-size: 12px;
+      font-weight: 900;
+      color: var(--muted);
+    }
+
+    .btnRow{
+      display:flex;
+      gap:10px;
+      flex-wrap:wrap;
+    }
+    .btn{
+      border:none;
+      border-radius: 14px;
+      padding: 12px 14px;
+      font-size: 13px;
+      font-weight: 950;
+      cursor:pointer;
+      box-shadow: 0 10px 18px rgba(15,23,42,.10);
+      touch-action: manipulation;
+    }
+    .btn.primary{
+      background: rgba(37,99,235,.12);
+      color: var(--accent);
+      border: 1px solid rgba(37,99,235,.25);
+    }
+    .btn.secondary{
+      background: #fff;
+      color: var(--text);
+      border: 1px solid var(--line);
+    }
+
+    .foot{
+      text-align:center;
+      color: var(--muted);
+      font-size: 12px;
+      font-weight: 800;
+      margin-top: 4px;
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="grid">
+
+      <!-- LEFT: Scene -->
+      <div class="card">
+        <div class="titleRow">
+          <div class="title">Опыт Эрстеда — магнитная стрелка у проводника</div>
+        </div>
+
+        <canvas id="scene"></canvas>
+
+        <div class="readouts">
+          <div class="readout">
+            <div class="k">I</div>
+            <div class="v" id="roI">—</div>
+            <div class="small" id="roState">—</div>
+          </div>
+          <div class="readout">
+            <div class="k">r и угол α</div>
+            <div class="v" id="roAlpha">—</div>
+            <div class="small" id="roR">—</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- RIGHT: Controls + Graph -->
+      <div class="card controls">
+        <div class="titleRow">
+          <div class="title">Управление</div>
+        </div>
+
+        <div class="seg" aria-label="Ток">
+          <button id="btnOff" class="active" type="button">Ток ВЫКЛ</button>
+          <button id="btnOn" type="button">Ток ВКЛ</button>
+        </div>
+
+        <div class="seg" aria-label="Направление">
+          <button id="btnUp" class="active" type="button">I ↑</button>
+          <button id="btnDown" type="button">I ↓</button>
+        </div>
+
+        <div class="field">
+          <div class="lbl">Сила тока</div>
+          <input id="rngI" type="range" min="0" max="5" step="0.1" value="2" />
+          <div class="valLine">
+            <div class="val" id="valI">2.0</div>
+            <div class="unit">А</div>
+          </div>
+        </div>
+
+        <div class="field">
+          <div class="lbl">Земное поле B₀</div>
+          <input id="rngB0" type="range" min="0" max="50" step="1" value="25" />
+          <div class="valLine">
+            <div class="val" id="valB0">25</div>
+            <div class="unit">μT</div>
+          </div>
+        </div>
+
+        <div class="btnRow">
+          <button id="btnReset" class="btn secondary" type="button">Сброс</button>
+          <button id="btnCenter" class="btn secondary" type="button">Компас в центр</button>
+        </div>
+
+        <div class="titleRow" style="margin-top:4px;">
+          <div class="title">График α(I) при текущем положении компаса</div>
+        </div>
+        <canvas id="graph"></canvas>
+
+        <div class="foot">Демонстрация: опыт Эрстеда (8–9 класс)</div>
+      </div>
+
+    </div>
+  </div>
+
+<script>
+(() => {
+  // ==========================================================
+  // UI / State
+  // ==========================================================
+  const scene = document.getElementById("scene");
+  const graph = document.getElementById("graph");
+  const sctx = scene.getContext("2d");
+  const gctx = graph.getContext("2d");
+
+  const elOff = document.getElementById("btnOff");
+  const elOn  = document.getElementById("btnOn");
+  const elUp  = document.getElementById("btnUp");
+  const elDown= document.getElementById("btnDown");
+
+  const rngI  = document.getElementById("rngI");
+  const rngB0 = document.getElementById("rngB0");
+  const valI  = document.getElementById("valI");
+  const valB0 = document.getElementById("valB0");
+
+  const roI = document.getElementById("roI");
+  const roState = document.getElementById("roState");
+  const roAlpha = document.getElementById("roAlpha");
+  const roR = document.getElementById("roR");
+
+  const btnReset = document.getElementById("btnReset");
+  const btnCenter = document.getElementById("btnCenter");
+
+  const clamp = (x,a,b)=>Math.max(a,Math.min(b,x));
+  const lerp = (a,b,t)=>a+(b-a)*t;
+
+  function wrapAngle(a){
+    // to [-pi, pi]
+    while(a > Math.PI) a -= Math.PI*2;
+    while(a < -Math.PI) a += Math.PI*2;
+    return a;
+  }
+
+  const S = {
+    on: false,
+    dir: +1,             // +1: I↑, -1: I↓
+    I: 2.0,              // A
+    B0: 25,              // microTesla, direction fixed to +x
+    // Compass position in scene (canvas CSS pixels)
+    comp: { x: 0, y: 0, r: 38 },
+    // Compass needle angle (rad), 0 along +x
+    needle: { ang: 0, target: 0 },
+    // Drag state
+    drag: { active:false, pid:null, dx:0, dy:0 },
+
+    // Graph cache
+    graphDirty: true,
+    graphPts: [],        // array of {I, alphaDeg}
+    // Fixed axes
+    graphXMax: 5,
+    graphYMax: 90
+  };
+
+  // ==========================================================
+  // Canvas resize (retina)
+  // ==========================================================
+  function resizeCanvasSmart(canvas, ctx, cssW, cssH){
+    const dpr = Math.max(1, Math.min(3, window.devicePixelRatio || 1));
+    canvas.style.width = cssW + "px";
+    canvas.style.height = cssH + "px";
+    canvas.width = Math.floor(cssW * dpr);
+    canvas.height = Math.floor(cssH * dpr);
+    ctx.setTransform(dpr,0,0,dpr,0,0);
+  }
+
+  function layout(){
+    const w = Math.min(scene.parentElement.clientWidth - 0, 920);
+    // scene height: phone-friendly
+    const h = clamp(Math.round(w * 0.72), 280, 420);
+    // graph height
+    const gw = graph.parentElement.clientWidth - 0;
+    const gh = clamp(Math.round(gw * 0.58), 220, 320);
+    return { w, h, gw, gh };
+  }
+
+  function applyResize(){
+    const L = layout();
+    resizeCanvasSmart(scene, sctx, L.w, L.h);
+    resizeCanvasSmart(graph, gctx, L.gw, L.gh);
+
+    // Set default compass position if not set
+    if (!S.comp.x && !S.comp.y){
+      S.comp.x = L.w * 0.70;
+      S.comp.y = L.h * 0.56;
+      S.needle.ang = 0;
+      S.needle.target = 0;
+      S.graphDirty = true;
+    } else {
+      // keep compass within bounds on resize
+      S.comp.x = clamp(S.comp.x, 30, L.w - 30);
+      S.comp.y = clamp(S.comp.y, 30, L.h - 30);
+      S.graphDirty = true;
+    }
+  }
+  window.addEventListener("resize", applyResize);
+  applyResize();
+
+  // ==========================================================
+  // Controls
+  // ==========================================================
+  function setOn(on){
+    S.on = on;
+    elOff.classList.toggle("active", !on);
+    elOn.classList.toggle("active", on);
+    S.graphDirty = true;
+  }
+  function setDir(dir){
+    S.dir = dir;
+    elUp.classList.toggle("active", dir===+1);
+    elDown.classList.toggle("active", dir===-1);
+    S.graphDirty = true;
+  }
+
+  elOff.addEventListener("click", ()=>setOn(false));
+  elOn.addEventListener("click", ()=>setOn(true));
+  elUp.addEventListener("click", ()=>setDir(+1));
+  elDown.addEventListener("click", ()=>setDir(-1));
+
+  rngI.addEventListener("input", ()=>{
+    S.I = parseFloat(rngI.value);
+    valI.textContent = S.I.toFixed(1);
+    S.graphDirty = true;
+  });
+  rngB0.addEventListener("input", ()=>{
+    S.B0 = parseFloat(rngB0.value);
+    valB0.textContent = String(Math.round(S.B0));
+    S.graphDirty = true;
+  });
+
+  btnReset.addEventListener("click", ()=>{
+    S.I = 2.0; rngI.value = "2.0"; valI.textContent = "2.0";
+    S.B0 = 25; rngB0.value = "25"; valB0.textContent = "25";
+    setOn(false);
+    setDir(+1);
+    const L = layout();
+    S.comp.x = L.w * 0.70;
+    S.comp.y = L.h * 0.56;
+    S.needle.ang = 0;
+    S.needle.target = 0;
+    S.graphDirty = true;
+  });
+  btnCenter.addEventListener("click", ()=>{
+    const L = layout();
+    S.comp.x = L.w * 0.70;
+    S.comp.y = L.h * 0.56;
+    S.graphDirty = true;
+  });
+
+  // ==========================================================
+  // Pointer drag on compass
+  // ==========================================================
+  function hitCompass(px, py){
+    const dx = px - S.comp.x, dy = py - S.comp.y;
+    return (dx*dx + dy*dy) <= (S.comp.r*1.15)*(S.comp.r*1.15);
+  }
+
+  scene.addEventListener("pointerdown", (e)=>{
+    const rect = scene.getBoundingClientRect();
+    const x = e.clientX - rect.left;
+    const y = e.clientY - rect.top;
+
+    if (hitCompass(x,y)){
+      scene.setPointerCapture(e.pointerId);
+      S.drag.active = true;
+      S.drag.pid = e.pointerId;
+      S.drag.dx = S.comp.x - x;
+      S.drag.dy = S.comp.y - y;
+      e.preventDefault();
+    }
+  }, {passive:false});
+
+  scene.addEventListener("pointermove", (e)=>{
+    if (!S.drag.active || e.pointerId !== S.drag.pid) return;
+    const rect = scene.getBoundingClientRect();
+    const x = e.clientX - rect.left;
+    const y = e.clientY - rect.top;
+
+    const L = layout();
+    S.comp.x = clamp(x + S.drag.dx, 30, L.w - 30);
+    S.comp.y = clamp(y + S.drag.dy, 30, L.h - 30);
+    S.graphDirty = true;
+
+    e.preventDefault();
+  }, {passive:false});
+
+  function endDrag(){
+    S.drag.active = false;
+    S.drag.pid = null;
+  }
+  scene.addEventListener("pointerup", endDrag);
+  scene.addEventListener("pointercancel", endDrag);
+
+  // extra iOS scroll safety
+  scene.addEventListener("touchmove", (e)=>{ e.preventDefault(); }, {passive:false});
+
+  // ==========================================================
+  // Physics (no formulas shown)
+  // ==========================================================
+  function computeWireFieldVector(px, py, I, dir){
+    // wire at x = mid; treat field as tangential around wire centerline
+    const L = layout();
+    const wireX = L.w * 0.50;
+    const wireY = L.h * 0.50;
+
+    // radial vector from wire axis to compass
+    const rx = px - wireX;
+    const ry = py - wireY;
+    const r = Math.sqrt(rx*rx + ry*ry);
+
+    // magnitude model ~ I / r (using pixels for stable feel)
+    const rSafe = Math.max(18, r);
+    const k = 520; // tuning constant (microTesla * px / A), chosen for visible deflection
+    const Bmag = (I <= 0 ? 0 : (k * I / rSafe)); // in "microTesla-like" units
+
+    // tangential direction: clockwise/counterclockwise depends on current direction
+    // dir=+1 => clockwise, dir=-1 => counterclockwise
+    let tx, ty;
+    if (dir === +1){
+      tx = (ry / rSafe);
+      ty = (-rx / rSafe);
+    } else {
+      tx = (-ry / rSafe);
+      ty = (rx / rSafe);
+    }
+    return {Bx: Bmag * tx, By: Bmag * ty, rpx: rSafe};
+  }
+
+  function computeAlphaDegFor(Itest){
+    // alpha relative to B0 direction (+x)
+    const B0x = S.B0;
+    const B0y = 0;
+
+    let Bwx=0, Bwy=0;
+    if (S.on && Itest > 0){
+      const wf = computeWireFieldVector(S.comp.x, S.comp.y, Itest, S.dir);
+      Bwx = wf.Bx; Bwy = wf.By;
+    }
+    const Bx = B0x + Bwx;
+    const By = B0y + Bwy;
+
+    let ang = Math.atan2(By, Bx);
+    let alpha = Math.abs(wrapAngle(ang - 0)) * 180/Math.PI;
+    alpha = clamp(alpha, 0, S.graphYMax);
+    return alpha;
+  }
+
+  function updateNeedle(dt){
+    // Target direction = direction of resultant field
+    const B0x = S.B0, B0y = 0;
+
+    let Bwx=0, Bwy=0;
+    if (S.on && S.I > 0){
+      const wf = computeWireFieldVector(S.comp.x, S.comp.y, S.I, S.dir);
+      Bwx = wf.Bx; Bwy = wf.By;
+    }
+    const Bx = B0x + Bwx;
+    const By = B0y + Bwy;
+    S.needle.target = Math.atan2(By, Bx);
+
+    // Smooth follow
+    const w = 9.0; // responsiveness
+    const err = wrapAngle(S.needle.target - S.needle.ang);
+    S.needle.ang = wrapAngle(S.needle.ang + err * (1 - Math.exp(-w*dt)));
+  }
+
+  // ==========================================================
+  // Graph (alpha vs I) with fixed axes
+  // ==========================================================
+  function rebuildGraphIfNeeded(){
+    if (!S.graphDirty) return;
+    S.graphDirty = false;
+
+    const pts = [];
+    const step = 0.05;
+    for (let I = 0; I <= S.graphXMax + 1e-9; I += step){
+      pts.push({ I, a: computeAlphaDegFor(I) });
+    }
+    S.graphPts = pts;
+  }
+
+  function drawGraph(){
+    const W = graph.clientWidth;
+    const H = parseFloat(getComputedStyle(graph).height) || graph.clientHeight;
+    gctx.clearRect(0,0,W,H);
+
+    // margins for labels
+    const mL = 44, mR = 14, mT = 14, mB = 34;
+    const x0 = mL, y0 = H - mB;
+    const x1 = W - mR, y1 = mT;
+
+    // frame
+    gctx.save();
+    gctx.fillStyle = "#ffffff";
+    gctx.fillRect(0,0,W,H);
+    gctx.strokeStyle = "rgba(15,23,42,.10)";
+    gctx.lineWidth = 1;
+    gctx.strokeRect(0.5,0.5,W-1,H-1);
+    gctx.restore();
+
+    // axes
+    gctx.save();
+    gctx.strokeStyle = "rgba(15,23,42,.25)";
+    gctx.lineWidth = 1.2;
+    gctx.beginPath();
+    gctx.moveTo(x0,y0);
+    gctx.lineTo(x1,y0);
+    gctx.moveTo(x0,y0);
+    gctx.lineTo(x0,y1);
+    gctx.stroke();
+    gctx.restore();
+
+    // ticks
+    gctx.save();
+    gctx.fillStyle = "rgba(71,85,105,.95)";
+    gctx.strokeStyle = "rgba(15,23,42,.15)";
+    gctx.lineWidth = 1;
+
+    // X ticks: 0..5
+    for (let i=0;i<=5;i++){
+      const x = x0 + (x1-x0) * (i / S.graphXMax);
+      gctx.beginPath();
+      gctx.moveTo(x, y0);
+      gctx.lineTo(x, y0+6);
+      gctx.stroke();
+      gctx.fillText(String(i), x-3, y0+20);
+      // light grid
+      gctx.beginPath();
+      gctx.moveTo(x, y0);
+      gctx.lineTo(x, y1);
+      gctx.stroke();
+    }
+
+    // Y ticks: 0..90 step 15
+    for (let a=0; a<=90; a+=15){
+      const y = y0 - (y0-y1) * (a / S.graphYMax);
+      gctx.beginPath();
+      gctx.moveTo(x0-6, y);
+      gctx.lineTo(x0, y);
+      gctx.stroke();
+      gctx.fillText(String(a), 8, y+4);
+      gctx.beginPath();
+      gctx.moveTo(x0, y);
+      gctx.lineTo(x1, y);
+      gctx.stroke();
+    }
+
+    // labels
+    gctx.font = "12px system-ui, -apple-system, Segoe UI, Roboto, Arial";
+    gctx.fillText("I (А)", x1-32, y0+28);
+    gctx.fillText("α (°)", 10, y1+12);
+    gctx.restore();
+
+    // curve
+    rebuildGraphIfNeeded();
+
+    gctx.save();
+    gctx.lineWidth = 2.6;
+    gctx.strokeStyle = "rgba(37,99,235,.95)";
+    gctx.beginPath();
+    S.graphPts.forEach((p, idx)=>{
+      const x = x0 + (x1-x0) * (p.I / S.graphXMax);
+      const y = y0 - (y0-y1) * (p.a / S.graphYMax);
+      if (idx===0) gctx.moveTo(x,y); else gctx.lineTo(x,y);
+    });
+    gctx.stroke();
+    gctx.restore();
+
+    // current point marker
+    const aNow = computeAlphaDegFor(S.I);
+    const xNow = x0 + (x1-x0) * (S.I / S.graphXMax);
+    const yNow = y0 - (y0-y1) * (aNow / S.graphYMax);
+
+    gctx.save();
+    gctx.fillStyle = "rgba(14,165,233,.20)";
+    gctx.beginPath();
+    gctx.arc(xNow, yNow, 9, 0, Math.PI*2);
+    gctx.fill();
+    gctx.strokeStyle = "rgba(14,165,233,.95)";
+    gctx.lineWidth = 2;
+    gctx.beginPath();
+    gctx.arc(xNow, yNow, 5, 0, Math.PI*2);
+    gctx.stroke();
+    gctx.restore();
+  }
+
+  // ==========================================================
+  // Scene drawing
+  // ==========================================================
+  function drawArrow(ctx, x1,y1,x2,y2, color, w=2.5){
+    const dx=x2-x1, dy=y2-y1;
+    const len=Math.hypot(dx,dy)||1;
+    const ux=dx/len, uy=dy/len;
+    const ah=10, aw=6;
+
+    ctx.save();
+    ctx.strokeStyle=color;
+    ctx.fillStyle=color;
+    ctx.lineWidth=w;
+    ctx.lineCap="round";
+    ctx.beginPath();
+    ctx.moveTo(x1,y1);
+    ctx.lineTo(x2,y2);
+    ctx.stroke();
+    // head
+    const hx=x2, hy=y2;
+    ctx.beginPath();
+    ctx.moveTo(hx,hy);
+    ctx.lineTo(hx-ux*ah - uy*aw, hy-uy*ah + ux*aw);
+    ctx.lineTo(hx-ux*ah + uy*aw, hy-uy*ah - ux*aw);
+    ctx.closePath();
+    ctx.fill();
+    ctx.restore();
+  }
+
+  function drawCompass(ctx, cx, cy, r, ang){
+    // body
+    ctx.save();
+    ctx.translate(cx,cy);
+
+    // shadow
+    ctx.fillStyle = "rgba(15,23,42,.06)";
+    ctx.beginPath();
+    ctx.arc(2,3,r,0,Math.PI*2);
+    ctx.fill();
+
+    ctx.fillStyle = "#ffffff";
+    ctx.strokeStyle = "rgba(15,23,42,.18)";
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.arc(0,0,r,0,Math.PI*2);
+    ctx.fill();
+    ctx.stroke();
+
+    // small ticks
+    ctx.strokeStyle = "rgba(15,23,42,.12)";
+    ctx.lineWidth = 1;
+    for (let i=0;i<12;i++){
+      const a = i*(Math.PI*2/12);
+      const x1 = Math.cos(a)*(r-4);
+      const y1 = Math.sin(a)*(r-4);
+      const x2 = Math.cos(a)*(r-10);
+      const y2 = Math.sin(a)*(r-10);
+      ctx.beginPath();
+      ctx.moveTo(x1,y1);
+      ctx.lineTo(x2,y2);
+      ctx.stroke();
+    }
+
+    // needle
+    ctx.rotate(ang);
+
+    // N (red)
+    ctx.fillStyle = "rgba(239,68,68,.92)";
+    ctx.beginPath();
+    ctx.moveTo(r-8,0);
+    ctx.lineTo(8, -6);
+    ctx.lineTo(8, 6);
+    ctx.closePath();
+    ctx.fill();
+
+    // S (dark)
+    ctx.fillStyle = "rgba(15,23,42,.75)";
+    ctx.beginPath();
+    ctx.moveTo(-(r-8),0);
+    ctx.lineTo(-8, -6);
+    ctx.lineTo(-8, 6);
+    ctx.closePath();
+    ctx.fill();
+
+    // center
+    ctx.fillStyle = "rgba(15,23,42,.25)";
+    ctx.beginPath();
+    ctx.arc(0,0,3.5,0,Math.PI*2);
+    ctx.fill();
+
+    // labels N/S (tiny)
+    ctx.rotate(-ang);
+    ctx.fillStyle = "rgba(15,23,42,.65)";
+    ctx.font = "12px system-ui, -apple-system, Segoe UI, Roboto, Arial";
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.fillText("N", 0, -r-12);
+    ctx.restore();
+  }
+
+  function drawScene(){
+    const W = scene.clientWidth;
+    const H = parseFloat(getComputedStyle(scene).height) || scene.clientHeight;
+    sctx.clearRect(0,0,W,H);
+
+    // Background
+    sctx.save();
+    sctx.fillStyle = "#ffffff";
+    sctx.fillRect(0,0,W,H);
+
+    // soft grid
+    sctx.strokeStyle = "rgba(15,23,42,.05)";
+    sctx.lineWidth = 1;
+    for (let y=18; y<H; y+=26){
+      sctx.beginPath(); sctx.moveTo(0,y); sctx.lineTo(W,y); sctx.stroke();
+    }
+    sctx.restore();
+
+    // Wire
+    const wireX = W*0.50;
+    const topY = H*0.12;
+    const botY = H*0.88;
+
+    // field lines around wire (concentric circles around mid point)
+    const midY = H*0.50;
+    const loops = 8;
+    const baseAlpha = 0.10 + 0.22*(S.on ? (S.I/5) : 0);
+    sctx.save();
+    sctx.strokeStyle = `rgba(37,99,235,${baseAlpha.toFixed(3)})`;
+    sctx.lineWidth = 2;
+    for (let i=1;i<=loops;i++){
+      const rr = i*22;
+      sctx.beginPath();
+      // draw as ellipse for "around a rod" feel
+      sctx.ellipse(wireX, midY, rr, rr*0.70, 0, 0, Math.PI*2);
+      sctx.stroke();
+    }
+    sctx.restore();
+
+    // wire body
+    sctx.save();
+    sctx.lineWidth = 10;
+    sctx.lineCap = "round";
+    sctx.strokeStyle = "rgba(15,23,42,.55)";
+    sctx.beginPath();
+    sctx.moveTo(wireX, topY);
+    sctx.lineTo(wireX, botY);
+    sctx.stroke();
+
+    sctx.lineWidth = 4;
+    sctx.strokeStyle = "rgba(255,255,255,.85)";
+    sctx.beginPath();
+    sctx.moveTo(wireX, topY+10);
+    sctx.lineTo(wireX, botY-10);
+    sctx.stroke();
+    sctx.restore();
+
+    // Current arrow on wire
+    const arrowLen = H*0.22;
+    if (S.on && S.I>0.01){
+      const ay1 = midY + (S.dir===+1 ? arrowLen/2 : -arrowLen/2);
+      const ay2 = midY + (S.dir===+1 ? -arrowLen/2 : arrowLen/2);
+      drawArrow(sctx, wireX, ay1, wireX, ay2, "rgba(16,163,74,.9)", 3.5);
+    } else {
+      // small gray arrow for "off"
+      const ay1 = midY + arrowLen/2;
+      const ay2 = midY - arrowLen/2;
+      drawArrow(sctx, wireX, ay1, wireX, ay2, "rgba(148,163,184,.7)", 2.6);
+    }
+
+    // Earth field arrow B0
+    sctx.save();
+    sctx.font = "12px system-ui, -apple-system, Segoe UI, Roboto, Arial";
+    sctx.fillStyle = "rgba(71,85,105,.95)";
+    sctx.textAlign = "left";
+    sctx.textBaseline = "middle";
+    const bx = 18, by = 20;
+    drawArrow(sctx, bx, by, bx+72, by, "rgba(71,85,105,.70)", 2.6);
+    sctx.fillText("B₀", bx+78, by+1);
+    sctx.restore();
+
+    // Simple "circuit" hint shapes (fixed, not stretching oddly)
+    // (battery + switch) just as icons on the left, purely visual
+    const iconX = 26, iconY = midY;
+    sctx.save();
+    sctx.strokeStyle = "rgba(15,23,42,.18)";
+    sctx.lineWidth = 2;
+    // battery
+    sctx.beginPath();
+    sctx.moveTo(iconX, iconY-26); sctx.lineTo(iconX, iconY+26);
+    sctx.moveTo(iconX+12, iconY-18); sctx.lineTo(iconX+12, iconY+18);
+    sctx.stroke();
+    sctx.fillStyle = "rgba(71,85,105,.9)";
+    sctx.font = "11px system-ui, -apple-system, Segoe UI, Roboto, Arial";
+    sctx.fillText("источник", iconX-10, iconY+44);
+
+    // switch (shows on/off)
+    const sx = iconX+70, sy = iconY-8;
+    sctx.beginPath();
+    sctx.moveTo(sx, sy); sctx.lineTo(sx+34, sy);
+    sctx.moveTo(sx+46, sy); sctx.lineTo(sx+80, sy);
+    sctx.stroke();
+    sctx.strokeStyle = S.on ? "rgba(16,163,74,.9)" : "rgba(148,163,184,.9)";
+    sctx.lineWidth = 3;
+    sctx.beginPath();
+    sctx.moveTo(sx+34, sy);
+    sctx.lineTo(sx+48, S.on ? sy : sy-16);
+    sctx.stroke();
+    sctx.fillStyle = "rgba(71,85,105,.9)";
+    sctx.lineWidth = 2;
+    sctx.strokeStyle = "rgba(15,23,42,.15)";
+    sctx.fillText("ключ", sx+20, sy+20);
+    sctx.restore();
+
+    // Compass
+    drawCompass(sctx, S.comp.x, S.comp.y, S.comp.r, S.needle.ang);
+
+    // small label near compass: "перетащи"
+    sctx.save();
+    sctx.fillStyle = "rgba(71,85,105,.85)";
+    sctx.font = "12px system-ui, -apple-system, Segoe UI, Roboto, Arial";
+    sctx.textAlign = "center";
+    sctx.fillText("перетащи компас", S.comp.x, S.comp.y + S.comp.r + 16);
+    sctx.restore();
+
+    // wire label
+    sctx.save();
+    sctx.fillStyle = "rgba(15,23,42,.55)";
+    sctx.font = "12px system-ui, -apple-system, Segoe UI, Roboto, Arial";
+    sctx.textAlign = "center";
+    sctx.fillText("проводник", wireX, botY+14);
+    sctx.restore();
+  }
+
+  // ==========================================================
+  // Readouts
+  // ==========================================================
+  function updateReadouts(){
+    roI.textContent = `${S.I.toFixed(1)} А`;
+    roState.textContent = `${S.on ? "Ток включён" : "Ток выключен"} • Направление: ${S.dir===+1 ? "вверх" : "вниз"}`;
+
+    // distance from wire to compass (cm) using a simple px->cm scale
+    const L = layout();
+    const wireX = L.w * 0.50;
+    const wireY = L.h * 0.50;
+    const dx = S.comp.x - wireX;
+    const dy = S.comp.y - wireY;
+    const rpx = Math.sqrt(dx*dx+dy*dy);
+    const cmPerPx = 0.055; // tuned for "human" numbers on screen
+    const rcm = rpx * cmPerPx;
+
+    const alpha = computeAlphaDegFor(S.I);
+    roAlpha.textContent = `${alpha.toFixed(1)}°`;
+    roR.textContent = `r = ${rcm.toFixed(1)} см`;
+  }
+
+  // ==========================================================
+  // Main loop
+  // ==========================================================
+  let last = performance.now();
+  function tick(now){
+    let dt = (now - last) / 1000;
+    last = now;
+    dt = Math.min(dt, 1/30); // stable dt cap
+
+    updateNeedle(dt);
+    updateReadouts();
+
+    drawScene();
+    drawGraph();
+
+    requestAnimationFrame(tick);
+  }
+  requestAnimationFrame(tick);
+})();
+</script>
+</body>
+</html>
